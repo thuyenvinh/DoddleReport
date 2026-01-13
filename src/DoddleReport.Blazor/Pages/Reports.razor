@@ -1,0 +1,157 @@
+@page "/reports"
+@using DoddleReport
+@using DoddleReport.Writers
+
+<h3>Advanced Reporting</h3>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-body">
+                <h5 class="card-title">Report Configuration</h5>
+                
+                <div class="mb-3">
+                    <label class="form-label">Report Title:</label>
+                    <input type="text" class="form-control" @bind="reportTitle" placeholder="Enter report title" />
+                </div>
+                
+                <div class="mb-3">
+                    <label class="form-label">Report Format:</label>
+                    <select class="form-select" @bind="selectedFormat">
+                        <option value="html">HTML</option>
+                        <option value="xls">Excel</option>
+                        <option value="csv">CSV</option>
+                        <option value="txt">Text</option>
+                    </select>
+                </div>
+                
+                <div class="form-check mb-3">
+                    <input class="form-check-input" type="checkbox" id="showHeader" @bind="showHeaders" />
+                    <label class="form-check-label" for="showHeader">Show Column Headers</label>
+                </div>
+                
+                <button type="button" class="btn btn-success" @onclick="GenerateAdvancedReport">
+                    Generate Advanced Report
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-body">
+                <h5 class="card-title">Report Preview</h5>
+                @if (!string.IsNullOrEmpty(reportPreview))
+                {
+                    <div class="border p-2 bg-light">
+                        @((MarkupString)reportPreview)
+                    </div>
+                }
+                else
+                {
+                    <p class="text-muted">Generate a report to see preview here...</p>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (!string.IsNullOrEmpty(reportOutput))
+{
+    <div class="mt-4">
+        <h4>Report Output:</h4>
+        <pre class="bg-light p-3">@reportOutput</pre>
+    </div>
+}
+
+@code {
+    private string reportTitle = "My Custom Report";
+    private string selectedFormat = "html";
+    private bool showHeaders = true;
+    private string? reportPreview;
+    private string? reportOutput;
+
+    private void GenerateAdvancedReport()
+    {
+        var sampleData = GetEmployeeData();
+        
+        var report = new Report(sampleData)
+        {
+            Title = reportTitle
+        };
+        
+        // Configure report fields
+        foreach (ReportField field in report.Fields)
+        {
+            if (field.Name == "Salary")
+            {
+                field.DisplayFormat = "C"; // Currency format
+            }
+            if (field.Name == "HireDate")
+            {
+                field.DisplayFormat = "d"; // Short date format
+            }
+        }
+        
+        // Apply render hints
+        report.RenderHints.ShowHeaders = showHeaders;
+        
+        switch (selectedFormat)
+        {
+            case "html":
+                var htmlWriter = new HtmlReportWriter();
+                reportPreview = htmlWriter.WriteToString(report);
+                reportOutput = reportPreview.Length > 500 ? reportPreview.Substring(0, 500) + "..." : reportPreview;
+                break;
+            
+            case "xls":
+                var excelWriter = new ExcelReportWriter();
+                reportOutput = "Excel report would be generated here";
+                reportPreview = "<p>Excel file would be downloaded in a real implementation</p>";
+                break;
+                
+            case "csv":
+                var csvWriter = new DelimitedTextReportWriter();
+                reportOutput = csvWriter.WriteToString(report);
+                reportPreview = $"<p>CSV content preview ({reportOutput.Length} characters)</p><small><code>{System.Web.HttpUtility.HtmlEncode(reportOutput.Length > 200 ? reportOutput.Substring(0, 200) + "..." : reportOutput)}</code></small>";
+                break;
+                
+            case "txt":
+                var txtWriter = new DelimitedTextReportWriter() { Delimiter = "\t" };
+                reportOutput = txtWriter.WriteToString(report);
+                reportPreview = $"<p>Text content preview ({reportOutput.Length} characters)</p><small><code>{System.Web.HttpUtility.HtmlEncode(reportOutput.Length > 200 ? reportOutput.Substring(0, 200) + "..." : reportOutput)}</code></small>";
+                break;
+        }
+    }
+
+    private IEnumerable<dynamic> GetEmployeeData()
+    {
+        var employees = new List<dynamic>();
+
+        dynamic emp1 = new System.Dynamic.ExpandoObject();
+        emp1.Id = 1;
+        emp1.Name = "John Doe";
+        emp1.Department = "Engineering";
+        emp1.Salary = 75000m;
+        emp1.HireDate = DateTime.Now.AddYears(-3);
+        employees.Add(emp1);
+
+        dynamic emp2 = new System.Dynamic.ExpandoObject();
+        emp2.Id = 2;
+        emp2.Name = "Jane Smith";
+        emp2.Department = "Marketing";
+        emp2.Salary = 65000m;
+        emp2.HireDate = DateTime.Now.AddYears(-2);
+        employees.Add(emp2);
+
+        dynamic emp3 = new System.Dynamic.ExpandoObject();
+        emp3.Id = 3;
+        emp3.Name = "Bob Johnson";
+        emp3.Department = "Sales";
+        emp3.Salary = 55000m;
+        emp3.HireDate = DateTime.Now.AddYears(-1);
+        employees.Add(emp3);
+
+        return employees;
+    }
+}
