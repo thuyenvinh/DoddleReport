@@ -1,0 +1,96 @@
+@page "/"
+@using DoddleReport
+@inject IJSRuntime JSRuntime
+@inject IReportService ReportService
+
+<h3>Blazor Reporting Demo</h3>
+
+<div class="card">
+    <div class="card-body">
+        <h5 class="card-title">Sample Report Generation</h5>
+        <p class="card-text">This demo shows how to integrate DoddleReport with Blazor.</p>
+        
+        <div class="mb-3">
+            <label class="form-label">Report Format:</label>
+            <select class="form-select" @bind="selectedFormat">
+                <option value="html">HTML</option>
+                <option value="xls">Excel</option>
+                <option value="csv">CSV</option>
+                <option value="txt">Text</option>
+            </select>
+        </div>
+        
+        <button type="button" class="btn btn-primary" @onclick="GenerateReport">
+            Generate Sample Report
+        </button>
+    </div>
+</div>
+
+@if (reportHtml != null)
+{
+    <div class="mt-4">
+        <h4>Generated Report Preview:</h4>
+        <div class="border p-3 bg-light">
+            @((MarkupString)reportHtml)
+        </div>
+    </div>
+}
+
+@code {
+    private string selectedFormat = "html";
+    private string? reportHtml;
+
+    private void GenerateReport()
+    {
+        // Create sample data
+        var sampleData = GetSampleData();
+        
+        // Generate report using the service
+        switch (selectedFormat)
+        {
+            case "html":
+                reportHtml = ReportService.GenerateHtmlReport(sampleData, "Sample Blazor Report");
+                break;
+            case "csv":
+                reportHtml = $"<p>CSV report generated with {sampleData.Count()} records. Content preview: {ReportService.GenerateCsvReport(sampleData).Substring(0, 200)}...</p>";
+                break;
+            case "txt":
+                reportHtml = $"<p>Text report generated with {sampleData.Count()} records.</p>";
+                break;
+            case "xls":
+                reportHtml = $"<p>Excel report generated with {sampleData.Count()} records. Download would occur in a real implementation.</p>";
+                break;
+            default:
+                reportHtml = ReportService.GenerateHtmlReport(sampleData, "Sample Blazor Report");
+                break;
+        }
+    }
+
+    private IEnumerable<dynamic> GetSampleData()
+    {
+        var data = new List<dynamic>();
+        
+        dynamic item1 = new System.Dynamic.ExpandoObject();
+        item1.Id = 1;
+        item1.Name = "Product A";
+        item1.Price = 19.99m;
+        item1.InStock = true;
+        data.Add(item1);
+
+        dynamic item2 = new System.Dynamic.ExpandoObject();
+        item2.Id = 2;
+        item2.Name = "Product B";
+        item2.Price = 29.99m;
+        item2.InStock = false;
+        data.Add(item2);
+
+        dynamic item3 = new System.Dynamic.ExpandoObject();
+        item3.Id = 3;
+        item3.Name = "Product C";
+        item3.Price = 9.99m;
+        item3.InStock = true;
+        data.Add(item3);
+
+        return data;
+    }
+}
